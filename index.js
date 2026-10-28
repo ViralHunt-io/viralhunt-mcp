@@ -518,6 +518,27 @@ tool(server, "viralhunt_brand_webhook",
       : vh("/brand.php", { query: { action: "webhook", project_id: a.project_id } })
 );
 
+// ── Tasks people ask this agent from the platform (Account → Agents; the composer's "Ask an agent" box) ──
+tool(server, "viralhunt_agent_tasks",
+  "The tasks people asked THIS token's agent from ViralHunt's composer: read them (claimed as you read; peek=true reads without claiming) or answer one. Each task carries the post as it is on the screen (body, first_comment, author_notes, kind, media, thread, accounts with text_limit and the per-account overrides), the project's voice and lang, the limits per network, a reply_schema and expires_at (15 minutes). Answer with reply_id plus what you change: text (what you tell the person), fields {body, first_comment ('' = none), author_notes, kind, overrides {account_id: {body, first_comment?, thread?}}, thread [string], media_add / media_replace [https url]}, image {url} or {base64, mime}, warnings [{code, text, network?}]; or progress ('working' + text), or error. The browser applies fields with Undo and the person saves; never edit the post through viralhunt_update_post for a task. Poll every minute while you serve that organization.",
+  {
+    peek: z.boolean().optional().describe("true = read without claiming the queued tasks."),
+    reply_id: z.number().int().optional().describe("Answer this task instead of reading the list."),
+    text: z.string().optional().describe("What you tell the person (markdown-light)."),
+    fields: z.record(z.any()).optional().describe("What changes on the screen: body, first_comment, author_notes, kind, overrides, thread, media_add, media_replace."),
+    image: z.record(z.any()).optional().describe("One picture you made: {url} or {base64, mime, mode?: 'replace'|'add'}."),
+    warnings: z.array(z.record(z.any())).optional().describe("[{code, text, network?}] what you found."),
+    progress: z.string().optional().describe("A progress line: the task stays open (status working)."),
+    error: z.string().optional().describe("You cannot do it: the task is closed as failed with this reason."),
+  },
+  (a) => a.reply_id
+    ? vh("/agent-tasks.php", { method: "POST", body: a.progress
+        ? { action: "reply", id: a.reply_id, status: "working", text: a.progress }
+        : a.error ? { action: "reply", id: a.reply_id, error: a.error }
+        : { action: "reply", id: a.reply_id, text: a.text, fields: a.fields, image: a.image, warnings: a.warnings } })
+    : vh("/agent-tasks.php", { query: { peek: a.peek ? 1 : undefined } })
+);
+
 // ── Content templates: browse the library ──
 tool(server, "viralhunt_list_templates",
   "List ViralHunt content templates (layouts you fill and render yourself). Lean by design — no html/css — so use viralhunt_get_template for the one you'll actually render.",
