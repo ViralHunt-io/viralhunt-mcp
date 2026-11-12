@@ -1,11 +1,11 @@
 # ViralHunt MCP Server
 
-An [MCP](https://modelcontextprotocol.io) server for **[ViralHunt.io](https://viralhunt.io)** — the
+An [MCP](https://modelcontextprotocol.io) server for **[ViralHunt.io](https://viralhunt.io/?utm_source=mcp-readme&utm_medium=directory&utm_campaign=mcp-listing)** — the
 all-in-one platform to **discover what's trending, curate it with your team, and publish everywhere**.
 A BuzzSumo alternative with a built-in cross-network scheduler and an API that AI agents can drive
 end to end.
 
-Get a free token: **https://viralhunt.io/claude** → create the free account (free forever, no card, 24 content queries a day), then Account → API Access → Create access. Every token has a **permission group** (reader, writer, reviewer, publisher, full): a tool outside the group answers `403 insufficient_scope` naming what it lacks, and `viralhunt_account` shows the token its own group. Give an agent that writes a writer token and the one that reviews a reviewer token. Full API
+Get a free token: **https://viralhunt.io/claude?utm_source=mcp-readme&utm_medium=directory&utm_campaign=mcp-listing** → create the free account (free forever, no card, 24 content queries a day), then Account → API Access → Create access. Every token has a **permission group** (reader, writer, reviewer, publisher, full): a tool outside the group answers `403 insufficient_scope` naming what it lacks, and `viralhunt_account` shows the token its own group. Give an agent that writes a writer token and the one that reviews a reviewer token. Full API
 docs: **https://viralhunt.io/api**.
 
 ## What an agent can do through this MCP server
@@ -58,6 +58,7 @@ network's media ceilings, and is told not to repost fake news / copyrighted medi
 
 ## Changelog
 
+- **1.1.33 (2026-11-12)** — the links to viralhunt.io in this README and in the missing-key error carry utm (`utm_source=mcp-readme` / `mcp-server`), so a sign-up that came from the MCP server is counted as such instead of "direct". No tool changed.
 - **1.1.31 (2026-10-26)** — `viralhunt_brand_webhook` takes `format` (json, discord, slack, auto) and `test: true` (one sample alert to the saved webhook, with what the receiver answered). The webhooks guide: https://viralhunt.io/webhooks.
 - **1.1.30 (2026-10-26)** — `viralhunt_update_post` on a SCHEDULED post works per account: each account's own text and pictures are patched only when they changed, a changed `thread` (new parameter) on X/Threads makes that network's post again, added accounts are created and dropped ones deleted; the answer lists `patched`, `recreated`, `added`, `removed`, `refused`; nothing under 6 minutes before the post's time (`409 not_editable`).
 - **1.1.29 (2026-10-24)** — `allow_duplicate` on `viralhunt_schedule` and `viralhunt_approve_draft`: the duplicate firewall refuses an account another post of the last 72 hours already carries the same text for (`duplicate_of`; `409 duplicate_post` when every account is one). A send whose every network was cut answers `status: processing` with `checking: true`: never create it again.

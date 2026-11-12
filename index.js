@@ -27,7 +27,7 @@ const BASE_URL = (process.env.VIRALHUNT_BASE_URL || "https://viralhunt.io/tool/a
 
 /** Call the ViralHunt API. Returns parsed JSON; throws with the API's error message on failure. */
 async function vh(path, { method = "GET", query = null, body = null } = {}) {
-  if (!API_KEY) throw new Error("VIRALHUNT_API_KEY is not set. Get a token at viralhunt.io → Account → API Access.");
+  if (!API_KEY) throw new Error("VIRALHUNT_API_KEY is not set. Get a free token at https://viralhunt.io/claude?utm_source=mcp-server&utm_medium=ai-assistant&utm_campaign=missing-key (then Account → API Access).");
   let url = BASE_URL + path;
   if (query) {
     const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
