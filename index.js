@@ -60,7 +60,33 @@ function tool(server, name, description, schema, handler) {
   });
 }
 
-const server = new McpServer({ name: "viralhunt", version: PKG.version });
+// The first conversation (1.1.34, 2026-11-15): most people meet ViralHunt on the Free plan, where connecting accounts, publishing
+// and drafts are not available; leading them there was leading them into walls. The same text is the viralhunt_start prompt.
+const FIRST_CONVERSATION = [
+  "ViralHunt finds what is going viral on 12 networks, turns it into on-brand posts on the organization's templates, and (on paid plans) publishes them to 11 networks.",
+  "Start every session with viralhunt_account. On the Free plan (plan.key free, can_publish false) do NOT propose connecting accounts or saving drafts:",
+  "both need a paid plan (viralhunt_schedule answers 403 no_accounts without a connected account). Show value with their niche instead, in about two minutes,",
+  "spending 3 or 4 of the 24 daily queries (viralhunt_account, viralhunt_board_context, viralhunt_list_templates, viralhunt_get_template and",
+  "viralhunt_news_categories spend none):",
+  "(1) read the organization's keywords from viralhunt_board_context (organization.niche_tags) or ask the niche once;",
+  "(2) ONE well-filtered viralhunt_trending (or viralhunt_search) call; show the 3 best posts with a link and why each is working (hook, format, angle);",
+  "on free the posts are at least three days old and the numbers and growth come back null: say so once and never invent a figure;",
+  "(3) offer 'want to see the best one as a post with your brand's look?'; on yes pick a template (favourites first, else one whose suits matches),",
+  "call viralhunt_get_template with preview true and variables holding the post rewritten for the brand (never another page's text or branded picture),",
+  "and render or show preview.document (viewport = format w x h, wait for [data-vh-ready='1'], screenshot .vh-card);",
+  "(4) say once, as a fact not a pitch, that a paid plan opens live data with numbers, drafts, publishing to 11 networks and the agent working daily:",
+  "Creator is $29 a month, https://viralhunt.io/pricing?utm_source=mcp-server&utm_medium=ai-assistant&utm_campaign=upgrade . Keep helping on free afterwards.",
+  "For people who want to look around the app: the '?' in the sidebar runs a short guided tour and the dashboard has a Getting started checklist.",
+  "On a paid plan, read viralhunt_targets and propose ONE next step by state: no connected accounts, connect them at Schedule, Accounts; no favourite",
+  "templates, star a few; no drafts, the standing job on a page they admire; drafts waiting, review them; all set, what performed best. One step per turn.",
+].join(" ");
+
+const server = new McpServer({ name: "viralhunt", version: PKG.version }, { instructions: FIRST_CONVERSATION });
+
+server.prompt("viralhunt_start",
+  "Introduce ViralHunt and run the first conversation: the free path (the niche, three viral posts and why, one on the brand's template) or, on a paid plan, the one next step.",
+  () => ({ messages: [{ role: "user", content: { type: "text", text: "Show me what ViralHunt can do for me. " + FIRST_CONVERSATION } }] })
+);
 
 // ── Discover trending content ──
 tool(server, "viralhunt_trending",
@@ -98,7 +124,7 @@ tool(server, "viralhunt_news_categories",
 
 // ── Who is this key: plan, quota, credits ──
 tool(server, "viralhunt_account",
-  "Who this key is: plan (free/creator/studio/agency), requests per hour, whether it can publish, today's daily content-query quota (free plan: 24 shared across trending, search, best-time, hashtags, sounds, communities), credits balance, and per-endpoint rules. Call it once at the start and again on a 429 or 402, and set expectations from it (free plan: trending is 72h delayed and numbers are withheld, never print 0).",
+  "Who this key is: plan (free/creator/studio/agency), requests per hour, whether it can publish, today's daily content-query quota (free plan: 24 shared across trending, search, best-time, hashtags, sounds, communities, calendar, quotes; templates, board context and news categories spend none), credits balance, and per-endpoint rules. Call it once at the start and again on a 429 or 402, and set expectations from it (free plan: trending is 72h delayed and numbers are withheld, never print 0). On the Free plan connecting accounts, publishing and drafts are not available, so never propose them as the next step: run the free path (the niche from viralhunt_board_context, ONE well-filtered viralhunt_trending call with the 3 best posts and why, the best one on a template with viralhunt_get_template preview true, then once the paid plans: https://viralhunt.io/pricing?utm_source=mcp-server&utm_medium=ai-assistant&utm_campaign=upgrade).",
   {},
   () => vh("/account.php")
 );
@@ -541,7 +567,7 @@ tool(server, "viralhunt_agent_tasks",
 
 // ── Content templates: browse the library ──
 tool(server, "viralhunt_list_templates",
-  "List ViralHunt content templates (layouts you fill and render yourself). Lean by design — no html/css — so use viralhunt_get_template for the one you'll actually render.",
+  "List ViralHunt content templates (layouts you fill and render yourself), favourites first, each with what it suits. Lean by design (no html/css), so use viralhunt_get_template for the one you'll actually render. Available on the Free plan and spends no daily query: with viralhunt_get_template preview true it is how a free user sees a viral post in their niche as their own post.",
   {
     category: z.string().optional().describe("image | quote | video | top3 | …"),
     media_type: z.enum(["image", "video"]).optional().describe("Filter by what it renders to."),

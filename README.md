@@ -8,6 +8,25 @@ end to end.
 Get a free token: **https://viralhunt.io/claude?utm_source=mcp-readme&utm_medium=directory&utm_campaign=mcp-listing** → create the free account (free forever, no card, 24 content queries a day), then Account → API Access → Create access. Every token has a **permission group** (reader, writer, reviewer, publisher, full): a tool outside the group answers `403 insufficient_scope` naming what it lacks, and `viralhunt_account` shows the token its own group. Give an agent that writes a writer token and the one that reviews a reviewer token. Full API
 docs: **https://viralhunt.io/api**.
 
+## What you can do on the free plan
+
+The Free plan is free forever, no card, with 24 content queries a day. It cannot connect social accounts, so publishing,
+scheduling and drafts start on a paid plan (Creator and up). What it does do, and what the first conversation shows you in
+about two minutes, for 3 or 4 of the 24 queries:
+
+- **Your niche, read or asked once**: the keywords you gave at setup (`viralhunt_board_context`, free) or two or three words.
+- **What went viral in it**: one well-filtered `viralhunt_trending` or `viralhunt_search` call, the three best posts with a
+  link and why each is working. On free the posts are at least three days old and the numbers are hidden.
+- **The best one as your own post**: rewritten for your brand on one of the templates (`viralhunt_list_templates`, then
+  `viralhunt_get_template` with `preview: true` and your `variables`), a complete page your agent renders or shows. Templates
+  spend no query.
+- **Also on free**: the best time to post per network, top hashtags, trending sounds, the best communities, the calendar of
+  days worth a post, the quotes base, the news categories.
+
+Paid plans open live data with the numbers and the growth, drafts, publishing to 11 networks and the agent working every
+day: https://viralhunt.io/pricing?utm_source=mcp-readme&utm_medium=directory&utm_campaign=mcp-listing. The server announces
+this path to the client as its instructions and as the `viralhunt_start` prompt.
+
 ## What an agent can do through this MCP server
 
 These are the tools this server exposes (they drive the full **discover → time it → publish → verify →
@@ -58,6 +77,7 @@ network's media ceilings, and is told not to repost fake news / copyrighted medi
 
 ## Changelog
 
+- **1.1.34 (2026-11-15)**: the first conversation on the Free plan: the server sends instructions (and a `viralhunt_start` prompt) that show a free user what ViralHunt does with their niche (keywords from `viralhunt_board_context`, three viral posts and why, the best one on a template with `viralhunt_get_template` preview) and never lead them to connect accounts or save drafts, which need a paid plan; `viralhunt_account` and `viralhunt_list_templates` say the same. No tool's parameters changed.
 - **1.1.33 (2026-11-12)** — the links to viralhunt.io in this README and in the missing-key error carry utm (`utm_source=mcp-readme` / `mcp-server`), so a sign-up that came from the MCP server is counted as such instead of "direct". No tool changed.
 - **1.1.31 (2026-10-26)** — `viralhunt_brand_webhook` takes `format` (json, discord, slack, auto) and `test: true` (one sample alert to the saved webhook, with what the receiver answered). The webhooks guide: https://viralhunt.io/webhooks.
 - **1.1.30 (2026-10-26)** — `viralhunt_update_post` on a SCHEDULED post works per account: each account's own text and pictures are patched only when they changed, a changed `thread` (new parameter) on X/Threads makes that network's post again, added accounts are created and dropped ones deleted; the answer lists `patched`, `recreated`, `added`, `removed`, `refused`; nothing under 6 minutes before the post's time (`409 not_editable`).
