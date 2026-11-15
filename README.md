@@ -10,8 +10,8 @@ docs: **https://viralhunt.io/api**.
 
 ## What you can do on the free plan
 
-The Free plan is free forever, no card, with 24 content queries a day. It cannot connect social accounts, so publishing,
-scheduling and drafts start on a paid plan (Creator and up). What it does do, and what the first conversation shows you in
+The Free plan is free forever, no card, with 24 content queries a day and 10 drafts a month. It cannot connect social
+accounts, so publishing, scheduling and Review start on a paid plan (Creator and up). What it does do, and what the first conversation shows you in
 about two minutes, for 3 or 4 of the 24 queries:
 
 - **Your niche, read or asked once**: the keywords you gave at setup (`viralhunt_board_context`, free) or two or three words.
@@ -20,10 +20,12 @@ about two minutes, for 3 or 4 of the 24 queries:
 - **The best one as your own post**: rewritten for your brand on one of the templates (`viralhunt_list_templates`, then
   `viralhunt_get_template` with `preview: true` and your `variables`), a complete page your agent renders or shows. Templates
   spend no query.
+- **Saved as a draft you edit in the app**: `viralhunt_schedule` with `draft: true`, the caption and the same `design`, no
+  target accounts. Up to 10 a calendar month (`free_drafts` in `viralhunt_account`).
 - **Also on free**: the best time to post per network, top hashtags, trending sounds, the best communities, the calendar of
   days worth a post, the quotes base, the news categories.
 
-Paid plans open live data with the numbers and the growth, drafts, publishing to 11 networks and the agent working every
+Paid plans open live data with the numbers and the growth, unlimited drafts, publishing to 11 networks and the agent working every
 day: https://viralhunt.io/pricing?utm_source=mcp-readme&utm_medium=directory&utm_campaign=mcp-listing. The server announces
 this path to the client as its instructions and as the `viralhunt_start` prompt.
 
@@ -77,6 +79,7 @@ network's media ceilings, and is told not to repost fake news / copyrighted medi
 
 ## Changelog
 
+- **1.1.35 (2026-11-15)**: the Free plan saves drafts: up to 10 a calendar month with no connected account (`viralhunt_schedule` with `draft: true`, a `body` and the template's `design`, no target accounts), so a free user can open the post the agent made in the app and edit it. The free path now ends with that draft; `viralhunt_account` describes `free_drafts {limit, used, remaining, resets_at}`; publishing, scheduling, Review and approval stay paid (`403 upgrade_required`, the eleventh draft `402 free_drafts_exhausted`). No tool's parameters changed.
 - **1.1.34 (2026-11-15)**: the first conversation on the Free plan: the server sends instructions (and a `viralhunt_start` prompt) that show a free user what ViralHunt does with their niche (keywords from `viralhunt_board_context`, three viral posts and why, the best one on a template with `viralhunt_get_template` preview) and never lead them to connect accounts or save drafts, which need a paid plan; `viralhunt_account` and `viralhunt_list_templates` say the same. No tool's parameters changed.
 - **1.1.33 (2026-11-12)** — the links to viralhunt.io in this README and in the missing-key error carry utm (`utm_source=mcp-readme` / `mcp-server`), so a sign-up that came from the MCP server is counted as such instead of "direct". No tool changed.
 - **1.1.31 (2026-10-26)** — `viralhunt_brand_webhook` takes `format` (json, discord, slack, auto) and `test: true` (one sample alert to the saved webhook, with what the receiver answered). The webhooks guide: https://viralhunt.io/webhooks.

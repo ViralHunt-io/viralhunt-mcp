@@ -60,12 +60,14 @@ function tool(server, name, description, schema, handler) {
   });
 }
 
-// The first conversation (1.1.34, 2026-11-15): most people meet ViralHunt on the Free plan, where connecting accounts, publishing
-// and drafts are not available; leading them there was leading them into walls. The same text is the viralhunt_start prompt.
+// The first conversation (1.1.34, 2026-11-15): most people meet ViralHunt on the Free plan, where connecting accounts and publishing
+// are not available; leading them there was leading them into walls. Since 1.1.35 the free path ends with a saved draft (10 a month,
+// no connected account). The same text is the viralhunt_start prompt.
 const FIRST_CONVERSATION = [
   "ViralHunt finds what is going viral on 12 networks, turns it into on-brand posts on the organization's templates, and (on paid plans) publishes them to 11 networks.",
-  "Start every session with viralhunt_account. On the Free plan (plan.key free, can_publish false) do NOT propose connecting accounts or saving drafts:",
-  "both need a paid plan (viralhunt_schedule answers 403 no_accounts without a connected account). Show value with their niche instead, in about two minutes,",
+  "Start every session with viralhunt_account. On the Free plan (plan.key free, can_publish false) do NOT propose connecting accounts:",
+  "connecting, publishing, scheduling and Review need a paid plan; a free workspace saves 10 drafts a month with no account (free_drafts in viralhunt_account).",
+  "Show value with their niche instead, in about two minutes,",
   "spending 3 or 4 of the 24 daily queries (viralhunt_account, viralhunt_board_context, viralhunt_list_templates, viralhunt_get_template and",
   "viralhunt_news_categories spend none):",
   "(1) read the organization's keywords from viralhunt_board_context (organization.niche_tags) or ask the niche once;",
@@ -74,7 +76,9 @@ const FIRST_CONVERSATION = [
   "(3) offer 'want to see the best one as a post with your brand's look?'; on yes pick a template (favourites first, else one whose suits matches),",
   "call viralhunt_get_template with preview true and variables holding the post rewritten for the brand (never another page's text or branded picture),",
   "and render or show preview.document (viewport = format w x h, wait for [data-vh-ready='1'], screenshot .vh-card);",
-  "(4) say once, as a fact not a pitch, that a paid plan opens live data with numbers, drafts, publishing to 11 networks and the agent working daily:",
+  "then offer to save it as a draft they open and edit in the app: viralhunt_schedule with draft true, project_id, body (the caption) and the same design",
+  "{template, format, variables}, no target accounts; hand over the answer's url and free_drafts.remaining (402 free_drafts_exhausted = the 10 are used, do not retry);",
+  "(4) say once, as a fact not a pitch, that a paid plan opens live data with numbers, unlimited drafts, publishing to 11 networks and the agent working daily:",
   "Creator is $29 a month, https://viralhunt.io/pricing?utm_source=mcp-server&utm_medium=ai-assistant&utm_campaign=upgrade . Keep helping on free afterwards.",
   "For people who want to look around the app: the '?' in the sidebar runs a short guided tour and the dashboard has a Getting started checklist.",
   "On a paid plan, read viralhunt_targets and propose ONE next step by state: no connected accounts, connect them at Schedule, Accounts; no favourite",
@@ -124,7 +128,7 @@ tool(server, "viralhunt_news_categories",
 
 // ── Who is this key: plan, quota, credits ──
 tool(server, "viralhunt_account",
-  "Who this key is: plan (free/creator/studio/agency), requests per hour, whether it can publish, today's daily content-query quota (free plan: 24 shared across trending, search, best-time, hashtags, sounds, communities, calendar, quotes; templates, board context and news categories spend none), credits balance, and per-endpoint rules. Call it once at the start and again on a 429 or 402, and set expectations from it (free plan: trending is 72h delayed and numbers are withheld, never print 0). On the Free plan connecting accounts, publishing and drafts are not available, so never propose them as the next step: run the free path (the niche from viralhunt_board_context, ONE well-filtered viralhunt_trending call with the 3 best posts and why, the best one on a template with viralhunt_get_template preview true, then once the paid plans: https://viralhunt.io/pricing?utm_source=mcp-server&utm_medium=ai-assistant&utm_campaign=upgrade).",
+  "Who this key is: plan (free/creator/studio/agency), requests per hour, whether it can publish, today's daily content-query quota (free plan: 24 shared across trending, search, best-time, hashtags, sounds, communities, calendar, quotes; templates, board context and news categories spend none), credits balance, and per-endpoint rules. Call it once at the start and again on a 429 or 402, and set expectations from it (free plan: trending is 72h delayed and numbers are withheld, never print 0). On the Free plan connecting accounts, publishing, scheduling and Review are not available, so never propose them as the next step; free_drafts {limit, used, remaining, resets_at} says how many of the 10 drafts a month (saved with no account) are left. Run the free path (the niche from viralhunt_board_context, ONE well-filtered viralhunt_trending call with the 3 best posts and why, the best one on a template with viralhunt_get_template preview true, saved as a free draft with viralhunt_schedule draft true and its design, then once the paid plans: https://viralhunt.io/pricing?utm_source=mcp-server&utm_medium=ai-assistant&utm_campaign=upgrade).",
   {},
   () => vh("/account.php")
 );
@@ -205,6 +209,8 @@ tool(server, "viralhunt_schedule",
     "A picture made on a template is complete only with its design in the post (pass the PNG in media AND design): a PNG alone is a flat file nobody",
     "can edit in the app; the answer says picture_editable: false and viralhunt_update_post with design repairs it. Every picture is made on one",
     "of the organization's templates; when none fits, CREATE one (viralhunt_upsert_template, the owner's 'Creates templates' tick) and use it.",
+    "On the Free plan (no connected accounts) only draft true works: up to 10 drafts a month with no target accounts (body, media, design, overrides);",
+    "the answer carries free_drafts. Publishing, scheduling or stage review answer 403 upgrade_required (or no_accounts); the eleventh draft 402 free_drafts_exhausted.",
   ].join(" "),
   {
     project: z.string().optional().describe("Project name — REQUIRED if the org has more than one project."),
@@ -271,7 +277,7 @@ tool(server, "viralhunt_review_stats",
 );
 
 tool(server, "viralhunt_submit_draft",
-  "Move a draft to Review once it is complete (a body or media, and at least one account): it waits there for an owner or admin to authorize it. now=true clears the time (it goes out when authorized); scheduled_at sets one; neither keeps the draft's own. Nothing is sent.",
+  "Move a draft to Review once it is complete (a body or media, and at least one account): it waits there for an owner or admin to authorize it. now=true clears the time (it goes out when authorized); scheduled_at sets one; neither keeps the draft's own. Nothing is sent. On the Free plan Review is not available (403 upgrade_required): the draft stays saved and editable in the app.",
   {
     id: z.number().int().describe("The draft id."),
     now: z.boolean().optional(),
