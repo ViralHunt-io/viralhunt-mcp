@@ -105,7 +105,7 @@ tool(server, "viralhunt_trending",
     source: z.enum(["tiktok", "instagram", "x", "facebook", "pinterest", "bluesky", "douyin", "reddit", "mastodon", "tumblr", "hackernews", "rss"]).describe("Which network to pull trending from."),
     sort: z.string().optional().describe("viral (default), engagement, newest, oldest, plus per network: most_liked, most_viewed, most_commented (accepted on every network that counts comments: the threads to comment in), most_retweeted, most_reposted, most_saved, most_upvoted (reddit), most_boosted (mastodon), most_noted (tumblr), most_points (hackernews); rss: trending, engagement, growth, bluesky, mentions, coverage, hn, comments."),
     time_range: z.string().optional().describe("Time window on the post's own publish date: any number with a unit (24h, 7d, 30d, 2w, 3m, 1y), a bare number of days, or all (default 7d). An unknown value is a 422. Tumblr's corpus fills slowly: use 30d or all there."),
-    keyword: z.string().optional().describe("Filter by keyword/niche (matched in title, text, hashtags or author)."),
+    keyword: z.string().optional().describe("Filter by keyword/niche (matched in title, text, hashtags or author). When it matches next to nothing the answer carries `searching`: our agents search it now; relay its message once and check viralhunt_search_requests later."),
     category: z.string().optional().describe("rss only: ONE news category, a name or id from viralhunt_news_categories (exact name, case-insensitive; unknown = 422 with the valid names). Technology and Artificial Intelligence are two categories: for AI content call twice."),
     author: z.string().optional().describe("ONE page or account only (facebook page name, x handle or name, tiktok or instagram username; contains-match). 'The most viral posts of the page X in 2025' = source + author + time_range=1y."),
     subreddit: z.string().optional().describe("reddit only: restrict to one subreddit (with or without r/)."),
@@ -137,6 +137,10 @@ tool(server, "viralhunt_search",
     "created_at, plus the network's full row under raw. sources[] says per network how many posts matched (total), so you can tell the",
     "user where the topic lives and where the corpus holds nothing (total 0 = say so, never invent posts). All words must appear, in any order.",
     "Use viralhunt_trending when the user wants ONE network with its own sorts and paging.",
+    "When the keyword matches next to nothing the answer carries `searching` {queued, status, request_id, networks, eta_hours, notify, message}:",
+    "our agents are now searching it on those networks and the organization will be emailed (and its webhooks told) when it finishes.",
+    "Relay `message` to the user ONCE, as it is; never ask the same keyword again to make it search (a repeat answers queued:false and",
+    "queues nothing); check later with viralhunt_search_requests.",
   ].join(" "),
   {
     keyword: z.string().describe("The words to find (all must appear)."),
@@ -147,6 +151,23 @@ tool(server, "viralhunt_search",
     min_engagement: z.number().int().min(0).optional(),
   },
   (a) => vh("/search.php", { query: { keyword: a.keyword, sources: a.sources, time_range: a.time_range, per_source: a.per_source, sort: a.sort, min_engagement: a.min_engagement } })
+);
+
+// ── What our agents are searching for this organization (after a search found nothing) ──
+tool(server, "viralhunt_search_requests",
+  [
+    "The keywords our agents (the always-on extension sweep) are searching for this organization because a search, by a person in the",
+    "app or by an agent through viralhunt_search / viralhunt_trending, found next to nothing. Each request: status (queued: no network",
+    "searched it yet; running: some did; done: all did, the email and webhooks go out within the hour; notified: sent), the networks with",
+    "searched_at and new_posts, the total new posts, and `fetch`, the search call that reads what was found. Use it instead of asking",
+    "the same keyword again. Not metered: it spends no search of the daily quota.",
+  ].join(" "),
+  {
+    keyword: z.string().optional().describe("One keyword (as it was searched)."),
+    status: z.enum(["open", "done", "all"]).optional().describe("open = not notified yet; done = notified; all (default)."),
+    limit: z.number().int().min(1).max(100).optional(),
+  },
+  (a) => vh("/search-requests.php", { query: { keyword: a.keyword, status: a.status, limit: a.limit } })
 );
 
 // ── Where can I publish (projects + connected accounts) ──
