@@ -115,6 +115,7 @@ const FIRST_CONVERSATION = [
   "Creator is $29 a month, https://viralhunt.io/pricing?utm_source=mcp-server&utm_medium=ai-assistant&utm_campaign=upgrade . Keep helping on free afterwards.",
   "PICTURES: you cannot open URLs. Find a photo with viralhunt_search_images, look at it with viralhunt_fetch_image, and after saving a draft",
   "look at the final picture with viralhunt_render_preview before handing it over; never choose a photo by its file name alone.",
+  "When the person wants to see or pick templates, show viralhunt_template_gallery (one image), never a table.",
   "For people who want to look around the app: the '?' in the sidebar runs a short guided tour and the dashboard has a Getting started checklist.",
   "On a paid plan, read viralhunt_targets and propose ONE next step by state: no connected accounts, connect them at Schedule, Accounts; no favourite",
   "templates, star a few; no drafts, the standing job on a page they admire; drafts waiting, review them; all set, what performed best. One step per turn.",
@@ -706,7 +707,27 @@ tool(server, "viralhunt_list_templates",
 );
 
 // ── Content templates: the full layout to render ──
-tool(server, "viralhunt_get_template",
+imageTool(server, "viralhunt_template_gallery",
+  [
+    "SHOW THE TEMPLATE GALLERY as a picture: one image with up to 12 templates in a 3-column grid, each drawn with its example values and",
+    "numbered, with its name and slug under it, plus items[] in the same order. Use it whenever the person wants to see the templates, pick",
+    "one or decide which to copy: show the image, never a table. Same filters as viralhunt_list_templates; page through with page (has_more).",
+    "A template not drawn yet shows a neutral tile: it is drawn the first time someone in the organization opens the Templates page. Read only.",
+  ].join(" "),
+  {
+    scope: z.enum(["org", "global"]).optional().describe("org = only the organization's own templates, global = only the library."),
+    category: z.string().optional().describe("image | quote | stat | tip | …"),
+    favorites: z.boolean().optional().describe("true = only the templates the brand starred."),
+    project_id: z.number().int().optional().describe("With assigned=true, the project whose allowed templates you want."),
+    assigned: z.boolean().optional().describe("true = only the templates assigned to project_id."),
+    q: z.string().optional().describe("Search name/description."),
+    per_page: z.number().int().min(1).max(12).optional().describe("Templates per image (default 12, max 12)."),
+    page: z.number().int().min(1).optional(),
+  },
+  (a) => vh("/templates.php", { query: { action: "gallery", scope: a.scope, category: a.category, favorites: a.favorites ? 1 : undefined, project_id: a.project_id, assigned: a.assigned ? 1 : undefined, q: a.q, per_page: a.per_page, page: a.page } })
+);
+
+imageTool(server, "viralhunt_get_template",
   [
     "Get one template's full spec: html, css, the variable manifest (with hard rules per variable), formats, palette tokens, embedded fonts,",
     "render_tech, plus what is `static` (the owner fixed it: logo, frame, signature, fixed texts; never move, cover or restyle it), what is",
@@ -715,6 +736,8 @@ tool(server, "viralhunt_get_template",
     "then render with headless Chrome at the chosen format's size and WAIT for [data-vh-ready='1'] before screenshotting .vh-card.",
     "With preview=true the answer is instead preview {document, html, css, format, variables}: a complete page with the example values (or `variables`)",
     "filled and the organization's design baked in, to open in a browser or render, so a template is seen before any post is made.",
+    "With preview=true and no variables it ALSO returns the template drawn with its example values as an image you can see (image_note says when",
+    "there is none yet, or when your own variables cannot be drawn: the server does not render templates).",
   ].join(" "),
   {
     slug: z.string().optional().describe("Template slug, e.g. vh-image-card."),
