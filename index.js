@@ -60,6 +60,39 @@ function tool(server, name, description, schema, handler) {
   });
 }
 
+/**
+ * Pictures for the agent (1.1.36, 2026-11-16). An agent in a cloud sandbox cannot open any URL, so the server reads the bytes
+ * and the API returns them reduced, as base64. This turns every {mime_type, data} it finds (data.image, data.results[].thumbnail)
+ * into an MCP image block and keeps the JSON text WITHOUT the base64, so the picture is not paid for twice in the context.
+ */
+function imageBlocks(data) {
+  const blocks = [];
+  const take = (img, label) => {
+    if (!img || typeof img !== "object" || typeof img.data !== "string" || !img.data) return null;
+    blocks.push({ type: "image", data: img.data, mimeType: img.mime_type || "image/jpeg" });
+    if (label) blocks.push({ type: "text", text: label });
+    const { data: _omit, ...rest } = img;
+    return { ...rest, shown_above: true };
+  };
+  const copy = JSON.parse(JSON.stringify(data ?? {}));
+  if (copy.image) copy.image = take(copy.image, null) || copy.image;
+  if (Array.isArray(copy.results)) copy.results.forEach((r, i) => {
+    if (r && r.thumbnail) r.thumbnail = take(r.thumbnail, `Result ${i + 1}: ${r.title || ""} | ${r.author || "unknown author"} | ${r.license || "no license"}`) || null;
+  });
+  return { blocks, copy };
+}
+function imageTool(server, name, description, schema, handler) {
+  server.tool(name, description, schema, async (args) => {
+    try {
+      const data = await handler(args);
+      const { blocks, copy } = imageBlocks(data);
+      return { content: [...blocks, { type: "text", text: JSON.stringify(copy, null, 2) }] };
+    } catch (err) {
+      return { content: [{ type: "text", text: String(err?.message || err) }], isError: true };
+    }
+  });
+}
+
 // The first conversation (1.1.34, 2026-11-15): most people meet ViralHunt on the Free plan, where connecting accounts and publishing
 // are not available; leading them there was leading them into walls. Since 1.1.35 the free path ends with a saved draft (10 a month,
 // no connected account). The same text is the viralhunt_start prompt.
@@ -80,6 +113,8 @@ const FIRST_CONVERSATION = [
   "{template, format, variables}, no target accounts; hand over the answer's url and free_drafts.remaining (402 free_drafts_exhausted = the 10 are used, do not retry);",
   "(4) say once, as a fact not a pitch, that a paid plan opens live data with numbers, unlimited drafts, publishing to 11 networks and the agent working daily:",
   "Creator is $29 a month, https://viralhunt.io/pricing?utm_source=mcp-server&utm_medium=ai-assistant&utm_campaign=upgrade . Keep helping on free afterwards.",
+  "PICTURES: you cannot open URLs. Find a photo with viralhunt_search_images, look at it with viralhunt_fetch_image, and after saving a draft",
+  "look at the final picture with viralhunt_render_preview before handing it over; never choose a photo by its file name alone.",
   "For people who want to look around the app: the '?' in the sidebar runs a short guided tour and the dashboard has a Getting started checklist.",
   "On a paid plan, read viralhunt_targets and propose ONE next step by state: no connected accounts, connect them at Schedule, Accounts; no favourite",
   "templates, star a few; no drafts, the standing job on a page they admire; drafts waiting, review them; all set, what performed best. One step per turn.",
@@ -374,6 +409,66 @@ tool(server, "viralhunt_get_post",
   ].join(" "),
   { id: z.number().int().describe("The post id returned by viralhunt_schedule.") },
   (a) => vh("/schedule.php", { query: { action: "get", id: a.id } })
+);
+
+// ── Seeing pictures: the agent cannot open URLs, the server reads them (1.1.36) ──
+imageTool(server, "viralhunt_render_preview",
+  [
+    "SEE THE FINAL PICTURE of a post before you hand it over: returns the image the post will publish (its rendered template PNG or",
+    "its uploaded photo) as an image you can look at, reduced to about 1000 px. Use it on every draft you make or edit, to check the",
+    "photo shows what the text says, the headline fits, the coloured words are the right ones and nothing covers the logo; fix and look",
+    "again before telling the person it is ready. It never creates or changes anything. A template design that was never rendered has",
+    "no picture yet (409 not_rendered): it renders when the person saves it in the app editor or approves it.",
+  ].join(" "),
+  {
+    id: z.number().int().describe("The post id (a draft, a post in review or a sent one)."),
+    max: z.number().int().min(200).max(2000).optional().describe("Long side in px (default 1000). Ask for more only to read small text."),
+  },
+  (a) => vh("/media.php", { query: { action: "post_image", id: a.id, max: a.max } })
+);
+
+imageTool(server, "viralhunt_fetch_image",
+  [
+    "Look at a picture by its public URL: the server downloads it and returns it as an image you can see (about 1000 px). You cannot",
+    "open URLs yourself, so use this before putting any photo into a template: check it really shows what the post says, has no",
+    "watermark or other brand's logo, and survives the template's crop (portrait feed 4:5, story 9:16). http(s) only; private, local",
+    "and non-image addresses are refused with the reason. Read only.",
+  ].join(" "),
+  {
+    url: z.string().describe("The picture's public http(s) URL (for example image_url from viralhunt_search_images)."),
+    max: z.number().int().min(200).max(2000).optional().describe("Long side in px (default 1000)."),
+  },
+  (a) => vh("/media.php", { query: { action: "fetch", url: a.url, max: a.max } })
+);
+
+imageTool(server, "viralhunt_search_images",
+  [
+    "Find a licensed photo for a post: searches Wikimedia Commons and returns each result with a small thumbnail you can see, plus",
+    "title, author, license, license_url, attribution_required, a ready credit line, size, the file page and image_url (put image_url",
+    "in the template's image variable). The license comes from Commons itself: never use a result whose license is null, and credit",
+    "the author (credit) when attribution_required is true. Look at the thumbnails, open the best one at full size with",
+    "viralhunt_fetch_image, then build the post. Read only; spends no daily query.",
+  ].join(" "),
+  {
+    query: z.string().describe("What the photo should show, in plain words (a place, a person, an object). English names find more."),
+    limit: z.number().int().min(1).max(10).optional().describe("How many results (default 6, max 10)."),
+  },
+  (a) => vh("/media.php", { query: { action: "search", q: a.query, limit: a.limit } })
+);
+
+tool(server, "viralhunt_upload_media",
+  [
+    "Upload a picture or video you made (or a logo) and get its public URL, to use in a post's media or in a template variable.",
+    "Send it as base64 or a data: URL with a filename that carries its extension (jpg, png, gif, webp, mp4, mov). purpose='brand' is",
+    "for a logo or picture placed INSIDE a design (PNG, JPG or WebP, 2 MB). The server checks the bytes match the extension. Writes a",
+    "file; creates no post.",
+  ].join(" "),
+  {
+    data: z.string().describe("The file as base64, or a data: URL (data:image/png;base64,...)."),
+    filename: z.string().optional().describe("Name with extension, e.g. card.png (needed unless data is a data: URL)."),
+    purpose: z.enum(["brand"]).optional().describe("'brand' for a logo or a picture placed inside a design."),
+  },
+  (a) => vh("/schedule.php", { method: "POST", query: { action: "upload" }, body: { data: a.data, filename: a.filename, purpose: a.purpose } })
 );
 
 // ── Edit a scheduled post or a draft ──

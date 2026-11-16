@@ -31,9 +31,13 @@ const descriptions = {
   best_time: 'Read posting-time observations from ViralHunt\'s corpus, including timezone, sample size, confidence and fallback.',
   top_hashtags: 'Read hashtag observations from ViralHunt\'s corpus. State the returned measurement window.',
   create_card: 'Create an editorial task in this organization using member and column IDs from board_context.',
+  render_preview: 'SEE THE FINAL PICTURE of a post before handing it over: returns the image it will publish (rendered template PNG or uploaded photo) as an image you can look at, about 1000 px. Use it on every draft you make or edit; fix and look again before saying it is ready. Read only. A design never rendered answers 409 not_rendered (it renders when the person saves it in the editor or approves it).',
+  fetch_image: 'Look at a picture by its public URL: the server downloads it and returns it as an image (about 1000 px). You cannot open URLs yourself; use this before putting a photo in a template to check it shows what the post says, has no watermark or other brand logo and survives the crop. Private, local and non-image addresses are refused. Read only.',
+  search_images: 'Find a licensed photo: searches Wikimedia Commons and returns thumbnails you can see with title, author, license (from Commons itself), attribution_required, a ready credit line, size, page_url and image_url for the template image variable. Never use a result whose license is null. Read only.',
+  upload_media: 'Upload a picture or video (base64 or data: URL, filename with extension) and get its public URL for a post or a template variable. purpose=brand for a logo or picture placed inside a design. Writes a file; creates no post.',
 };
 
-const writes = new Set(['schedule', 'update_post', 'submit_draft', 'review_draft', 'approve_draft', 'sync_post', 'create_card', 'trending', 'search']);
+const writes = new Set(['schedule', 'update_post', 'submit_draft', 'review_draft', 'approve_draft', 'sync_post', 'create_card', 'trending', 'search', 'upload_media']);
 const destructive = new Set(['schedule', 'update_post', 'review_draft', 'approve_draft']);
 const client = new Client({ name: 'viralhunt-http-export', version: '1.0.0' });
 const transport = new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('./index.js', import.meta.url))], env: { PATH: process.env.PATH || '', VIRALHUNT_API_KEY: '' } });
@@ -48,7 +52,7 @@ try {
     // fields rather than relying on Zod's stdio-side stripping behavior.
     return { name, description, inputSchema: { ...tool.inputSchema, additionalProperties: false }, annotations: {
       readOnlyHint: !writes.has(short), destructiveHint: destructive.has(short),
-      idempotentHint: !writes.has(short), openWorldHint: ['trending', 'search', 'schedule', 'approve_draft', 'update_post', 'review_draft', 'sync_post'].includes(short),
+      idempotentHint: !writes.has(short), openWorldHint: ['trending', 'search', 'schedule', 'approve_draft', 'update_post', 'review_draft', 'sync_post', 'fetch_image', 'search_images'].includes(short),
     } };
   });
   await writeFile(fileURLToPath(new URL('../../api/mcp/tools.json', import.meta.url)), JSON.stringify(selected, null, 2) + '\n');

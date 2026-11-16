@@ -10,7 +10,7 @@ try {
     requestInit: { headers: { Authorization: `Bearer ${process.env.VH_MCP_TEST_TOKEN}` } },
   }));
   const { tools } = await client.listTools();
-  if (tools.length !== 25 || !tools.find(t => t.name === 'viralhunt_account')) throw new Error('Incomplete tool discovery');
+  if (tools.length !== 29 || !tools.find(t => t.name === 'viralhunt_account')) throw new Error('Incomplete tool discovery');
   await client.ping();
   const denied = await client.callTool({ name: 'viralhunt_schedule', arguments: { body: 'fixture', draft: true } });
   if (!denied.isError) throw new Error('Read-only OAuth grant wrote a draft');
