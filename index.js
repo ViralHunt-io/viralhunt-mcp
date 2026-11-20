@@ -97,7 +97,7 @@ function imageTool(server, name, description, schema, handler) {
 // are not available; leading them there was leading them into walls. Since 1.1.35 the free path ends with a saved draft (10 a month,
 // no connected account). The same text is the viralhunt_start prompt.
 const FIRST_CONVERSATION = [
-  "ViralHunt finds what is going viral on 12 networks, turns it into on-brand posts on the organization's templates, and (on paid plans) publishes them to 11 networks.",
+  "ViralHunt finds what is going viral on 13 sources, turns it into on-brand posts on the organization's templates, and (on paid plans) publishes them to 11 networks.",
   "Start every session with viralhunt_account. On the Free plan (plan.key free, can_publish false) do NOT propose connecting accounts:",
   "connecting, publishing, scheduling and Review need a paid plan; a free workspace saves 10 drafts a month with no account (free_drafts in viralhunt_account).",
   "Show value with their niche instead, in about two minutes,",
