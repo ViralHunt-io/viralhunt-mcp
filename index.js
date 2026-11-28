@@ -612,7 +612,7 @@ tool(server, "viralhunt_brand_status",
   (a) => vh("/brand.php", { query: { action: "status", project_id: a.project_id } })
 );
 tool(server, "viralhunt_brand_keywords",
-  "Read a brand's keywords (what the always-on extension searches on X, Quora, Pinterest, Instagram, TikTok, Facebook, and the server on Reddit), or REPLACE the list (owner/admin token): keywords = product names, ingredients, the problems its buyers search for, #hashtags; up to 40; every keyword is machine time on every network. The answer carries the sweep state per network.",
+  "Read a brand's keywords (what the always-on extension searches on X, Quora, Pinterest, Instagram, TikTok, Facebook, and the server on Reddit), or REPLACE the list (owner/admin token): keywords = product names, ingredients, the problems its buyers search for, #hashtags; up to the plan's number (max in the answer: Free 5, Creator 10, Studio 20, Agency 30, Lifetime 10); every keyword is machine time on every network. The answer carries the sweep state per network.",
   {
     project_id: z.number().int().describe("The brand (project)."),
     keywords: z.array(z.string()).optional().describe("Send to REPLACE the whole list (owner/admin). Omit to read."),
