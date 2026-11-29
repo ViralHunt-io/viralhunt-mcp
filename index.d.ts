@@ -29,6 +29,7 @@ export type ViralHuntTool =
   | 'viralhunt_comment_suggest'
   | 'viralhunt_comment_reply'
   | 'viralhunt_comment_manage'
+  | 'viralhunt_comment_classify'
   | 'viralhunt_create_card'
   | 'viralhunt_drafts'
   | 'viralhunt_edit_log'
