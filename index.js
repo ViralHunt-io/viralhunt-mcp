@@ -684,8 +684,13 @@ tool(server, "viralhunt_comments",
     per_page: z.number().int().optional().describe("Up to 50 (default 25)."),
     saved: z.boolean().optional().describe("true = return the team's saved replies instead of comments (answers written to reuse: prefer one that fits)."),
     counts_only: z.boolean().optional().describe("true = only how many wait, were answered and were closed."),
+    sent: z.boolean().optional().describe("true = the record of what was answered FROM ViralHunt (the page, the API, this MCP) instead of the inbox: per reply, the comment, the reply as sent, who sent it (agent or person) and through what, its status on the network and links to see it. Use it to report what you answered. Takes project_id, network, q, page, per_page, who and days."),
+    who: z.string().optional().describe("With sent: agent, person, me (this token's member) or a member id."),
+    days: z.number().int().optional().describe("With sent: only replies sent in the last N days."),
   },
-  (a) => a.saved
+  (a) => a.sent
+    ? vh("/social-comments.php", { query: { action: "sent", project_id: a.project_id, network: a.network, q: a.q, who: a.who, days: a.days, page: a.page, per_page: a.per_page } })
+    : a.saved
     ? vh("/social-comments.php", { query: { action: "saved" } })
     : a.counts_only
       ? vh("/social-comments.php", { query: { action: "counts", project_id: a.project_id } })
