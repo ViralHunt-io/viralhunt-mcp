@@ -49,6 +49,10 @@ much to trust it:
 | `viralhunt_drafts` | **The drafts waiting** for a review and an approval, with their reviews |
 | `viralhunt_review_draft` | **Review a draft** — verdict, score, per-network warnings, a note (an agent as the team's checker) |
 | `viralhunt_policy` | **The content rule** a reviewer applies before any OK: block and fix lists with codes, six scores and thresholds, per-network notes (read it first, every pass) |
+| `viralhunt_comments` | **The comments on your posts** in one list (Instagram, Facebook pages, Threads, YouTube, TikTok; Bluesky read only), the ones most worth answering first, with intent, importance and the post each is on |
+| `viralhunt_comment_suggest` | **Propose a reply**: it waits on the comment's card for a person to send, edit or discard (nothing reaches the network) |
+| `viralhunt_comment_reply` | **Send a reply** in public from the account the post is on (needs a token with permission to publish) |
+| `viralhunt_comment_manage` | **Close, reopen, hide or like** comments, in bulk for close and reopen |
 | `viralhunt_review_queue` | **What needs a review**: posts in Review with no verdict on their current content |
 | `viralhunt_calendar` | **The days worth a post**: international days and science/tech/space/health anniversaries with why, by window and category |
 | `viralhunt_news_categories` | **The news categories** with counts; pass one as `category` to `viralhunt_trending` (rss) |
@@ -79,6 +83,7 @@ network's media ceilings, and is told not to repost fake news / copyrighted medi
 
 ## Changelog
 
+- **1.1.37 (2026-11-29)**: the comments inbox. `viralhunt_comments` lists what people commented on your posts, most important first; `viralhunt_comment_suggest` proposes a reply that waits for a person; `viralhunt_comment_reply` sends one (publish permission); `viralhunt_comment_manage` closes, reopens, hides or likes. No existing tool changed.
 - **1.1.36 (2026-11-16)**: four tools for agents that cannot open URLs. `viralhunt_render_preview` returns the picture a post will publish as an image you can see; `viralhunt_fetch_image` reads any public picture on the server and returns it reduced; `viralhunt_search_images` searches Wikimedia Commons with author, licence, attribution and a ready credit line from Commons itself, each with a visible thumbnail; `viralhunt_upload_media` uploads a picture sent as base64; `viralhunt_template_gallery` shows the template gallery as one numbered image (up to 12 per page) and `viralhunt_get_template` with `preview` returns the template drawn as an image. Pictures come back as MCP image blocks (about 1000 px, under 500 KB), never as URLs. No existing tool changed.
 - **1.1.35 (2026-11-15)**: the Free plan saves drafts: up to 10 a calendar month with no connected account (`viralhunt_schedule` with `draft: true`, a `body` and the template's `design`, no target accounts), so a free user can open the post the agent made in the app and edit it. The free path now ends with that draft; `viralhunt_account` describes `free_drafts {limit, used, remaining, resets_at}`; publishing, scheduling, Review and approval stay paid (`403 upgrade_required`, the eleventh draft `402 free_drafts_exhausted`). No tool's parameters changed.
 - **1.1.34 (2026-11-15)**: the first conversation on the Free plan: the server sends instructions (and a `viralhunt_start` prompt) that show a free user what ViralHunt does with their niche (keywords from `viralhunt_board_context`, three viral posts and why, the best one on a template with `viralhunt_get_template` preview) and never lead them to connect accounts or save drafts, which need a paid plan; `viralhunt_account` and `viralhunt_list_templates` say the same. No tool's parameters changed.
