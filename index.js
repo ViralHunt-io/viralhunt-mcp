@@ -105,7 +105,7 @@ const FIRST_CONVERSATION = [
   "viralhunt_news_categories spend none):",
   "(1) read the organization's keywords from viralhunt_board_context (organization.niche_tags) or ask the niche once;",
   "(2) ONE well-filtered viralhunt_trending (or viralhunt_search) call; show the 3 best posts with a link and why each is working (hook, format, angle);",
-  "on free the posts are at least three days old and the numbers and growth come back null: say so once and never invent a figure;",
+  "on free the posts are at least three days old and the numbers and growth come back null: say so once and never invent a figure (a new free account first gets a one-time live preview with real numbers: when an answer carries preview, do what preview.message says, once);",
   "(3) offer 'want to see the best one as a post with your brand's look?'; on yes pick a template (favourites first, else one whose suits matches),",
   "call viralhunt_get_template with preview true and variables holding the post rewritten for the brand (never another page's text or branded picture),",
   "and render or show preview.document (viewport = format w x h, wait for [data-vh-ready='1'], screenshot .vh-card);",
