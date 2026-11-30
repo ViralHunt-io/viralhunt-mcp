@@ -759,6 +759,48 @@ tool(server, "viralhunt_agent_tasks",
     : vh("/agent-tasks.php", { query: { peek: a.peek ? 1 : undefined } })
 );
 
+// ── Repurpose: one link becomes a thread and a carousel, written by THIS agent ──
+tool(server, "viralhunt_repurpose",
+  "Repurpose: turn ONE source (a link to an article, a video page or a post, or pasted text) into a thread and a carousel in a brand's voice, saved as drafts. You are the writer. Flow: (1) action=status shows this month's allowance and the brands; (2) action=create {url or text, project_id, instructions?, want?} reads the source (text and pictures) and counts one source of the month; when the answer carries write_it_yourself (always on a Lifetime plan), write the plan from write_it_yourself.source following write_it_yourself.rules, in the shape it shows; (3) action=save {id, plan} stores it (picture numbers from the source become our urls) and the job turns ready; (4) action=send {id, type: 'thread'} leaves the thread as a draft. A carousel goes out as pictures: if you can render HTML to PNG, action=render_slide for each slide, upload each PNG with viralhunt_upload_media and send {id, type: 'carousel', media: [urls in order]}; if you cannot, give the person job.builder_url, where the slides are drawn on the brand's template, edited and downloaded. Always hand the person builder_url and the draft links. Nothing is published by this tool. On a Lifetime plan this is the only way Repurpose is written (ViralHunt's own AI is part of the monthly plans). action=list shows the last plans, action=get {id} one plan.",
+  {
+    action: z.enum(["status", "list", "get", "create", "save", "render_slide", "send"]).describe("status | list | get | create | save | render_slide | send"),
+    id: z.number().int().optional().describe("The repurpose job (get, save, render_slide, send)."),
+    url: z.string().optional().describe("create: the public link to repurpose."),
+    text: z.string().optional().describe("create: the source as pasted text, instead of a link."),
+    project_id: z.number().int().optional().describe("create: the brand (from status or viralhunt_targets). send: only when the job has none."),
+    instructions: z.string().optional().describe("create: what the person asked for (angle, tone, length), kept with the job."),
+    want: z.array(z.enum(["thread", "carousel", "single", "script", "quotes"])).optional().describe("create: the pieces to make. Default: thread and carousel."),
+    lang: z.string().optional().describe("create: language of the pieces (en, es, …). Default: the brand's language."),
+    plan: z.record(z.any()).optional().describe("save: {summary, pieces: [{type: 'thread', title, posts: [{text, images: [1]}]}, {type: 'carousel', title, caption, first_comment, slides: [{title, body, image: 2}]}]}. Picture numbers are the ones listed in the source."),
+    type: z.enum(["thread", "carousel", "single", "script", "quotes"]).optional().describe("send: which piece of the plan."),
+    account_ids: z.array(z.number().int()).optional().describe("send: the accounts. Omit for every account of the brand on a network that takes that format."),
+    media: z.array(z.string()).optional().describe("send (carousel): the slide PNG urls, in order."),
+    template: z.string().optional().describe("render_slide: a slide template slug or id (studio-slide-photo, studio-slide-bold, studio-slide-full, or the brand's own)."),
+    slide: z.number().int().optional().describe("render_slide: the slide's position in the plan's carousel, from 0. Its title, body and picture are read from the plan."),
+    title: z.string().optional().describe("render_slide: the slide's title, when not read from the plan."),
+    body: z.string().optional().describe("render_slide: the slide's text, when not read from the plan."),
+    format: z.string().optional().describe("render_slide: feed | square | story."),
+  },
+  (a) => {
+    if (a.action === "status" || a.action === "list") return vh("/repurpose.php", { query: { action: a.action } });
+    if (a.action === "get") return vh("/repurpose.php", { query: { action: "get", id: a.id } });
+    const b = { action: a.action };
+    const take = { create: ["url", "text", "project_id", "instructions", "want", "lang"], save: ["id", "plan"],
+                   render_slide: ["id", "template", "slide", "title", "body", "format"], send: ["id", "type", "project_id", "account_ids", "media"] }[a.action];
+    for (const k of take) if (a[k] !== undefined) b[k] = a[k];
+    if (a.action === "render_slide" && a.slide !== undefined && (a.title === undefined || a.body === undefined)) {
+      // the slide's own words come from the saved plan, so one number is enough
+      return vh("/repurpose.php", { query: { action: "get", id: a.id } }).then((d) => {
+        const pc = ((d?.data?.job?.plan?.pieces) || []).find((p) => p.type === "carousel");
+        const s = pc?.slides?.[a.slide];
+        if (s) { if (b.title === undefined) b.title = s.title || ""; if (b.body === undefined) b.body = s.body || ""; }
+        return vh("/repurpose.php", { method: "POST", body: b });
+      });
+    }
+    return vh("/repurpose.php", { method: "POST", body: b });
+  }
+);
+
 // ── Content templates: browse the library ──
 tool(server, "viralhunt_list_templates",
   "List ViralHunt content templates (layouts you fill and render yourself), favourites first, each with what it suits. Lean by design (no html/css), so use viralhunt_get_template for the one you'll actually render. Available on the Free plan and spends no daily query: with viralhunt_get_template preview true it is how a free user sees a viral post in their niche as their own post.",
