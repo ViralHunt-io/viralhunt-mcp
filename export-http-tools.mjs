@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const descriptions = {
   account: 'Read the connected account plan, permissions, remaining quota and draft allowance.',
   board_context: 'Read this organization, editorial board columns, categories and team members.',
-  targets: 'Read this organization\'s projects, brand voice, connected accounts and media limits.',
+  targets: 'Read this organization\'s projects, brand voice, connected accounts, media limits and network_options (what each network takes: text length, title, first comment, thread, TikTok disclosure switches).',
   trending: 'Find posts in ViralHunt\'s corpus on one network. Results reflect the available sample and time window; missing metrics are unknown. Sparse results may queue a background search.',
   search: 'Search a topic across ViralHunt\'s corpus. Return measured results and coverage by network; sparse results may queue a background search.',
   news_categories: 'Read the available news categories before filtering news research.',
